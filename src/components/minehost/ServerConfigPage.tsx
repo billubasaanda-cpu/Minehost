@@ -572,7 +572,7 @@ export function ServerConfigPage({
                   onChange={(e) => onChangeConfig({ networkingMode: e.target.value as NetworkingMode })}
                   className="w-full min-h-[42px] px-3 rounded-lg bg-[#0B0F17] border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
                 >
-                  <option value="pinggy">Pinggy — NO VPN, NO Card, NO Account, NO playit.gg (Recommended · Auto-Renew UDP + TCP)</option>
+                  <option value="pinggy">Warden NXS + Pinggy WebRTC — NO VPN, NO Card, NO Account, NO playit.gg (Recommended · Bedrock 26.x NetherNet)</option>
                   <option value="tailscale">Tailscale Mesh — Uses Tailscale VPN App (TAILSCALE_AUTHKEY)</option>
                   <option value="playit">playit.gg — Requires playit.gg Account &amp; PLAYIT_SECRET_KEY</option>
                   <option value="custom_tunnel">Manual / Custom Tunnel (configure in workflow)</option>
@@ -580,7 +580,7 @@ export function ServerConfigPage({
                 </select>
                 {config.networkingMode === 'pinggy' && (
                   <p className="text-xs text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/25 rounded-lg p-3 leading-relaxed">
-                    <strong>Zero-Setup · Zero-VPN · Zero-Card Active:</strong> No Tailscale VPN, no playit.gg, no credit card, and no GitHub Secrets needed! Just click <strong>Commit Config to GitHub</strong> and <strong>Start Server</strong>. Pinggy automatically opens public Bedrock UDP + Java TCP tunnels and publishes your live IP &amp; Port to Dashboard &amp; Friends APK (auto-renews free tunnels every 60m without stopping your world).
+                    <strong>Zero-VPN · Zero-Card · Modern Bedrock NetherNet Ready:</strong> Uses official GeyserMC <strong>Warden NXS</strong> HTTPS signaling (<code className="font-mono text-emerald-200">*.wdn.gg</code> port <code className="font-mono text-emerald-200">443</code>) paired with automatic <strong>Pinggy WebRTC UDP</strong> (port 19133) — fixing Bedrock 26.x &ldquo;An error has occurred&rdquo; errors with no VPN, no credit card, no playit.gg, and no GitHub Secrets! Just click <strong>Commit Config to GitHub</strong> and <strong>Start Server</strong>.
                   </p>
                 )}
                 {config.networkingMode === 'playit' && (

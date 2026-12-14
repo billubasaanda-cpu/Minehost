@@ -36,9 +36,10 @@ export function AndroidApkBuilderCard({
   onConnectGitHub,
   onNotify,
 }: AndroidApkBuilderCardProps) {
-  const [appUrl, setAppUrl] = useState<string>(() =>
-    typeof window !== 'undefined' ? window.location.origin : '',
-  );
+  const [appUrl, setAppUrl] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return window.location.origin.replace('://ais-dev-', '://ais-pre-');
+  });
   const [appName, setAppName] = useState<string>(() => defaultAppName || 'MineHost');
   const [building, setBuilding] = useState(false);
   const [loadingStatus, setLoadingStatus] = useState(false);

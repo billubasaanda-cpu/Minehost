@@ -330,7 +330,7 @@ jobs:
       - name: Build Debug-Signed Android APK
         working-directory: android-app
         env:
-          TARGET_APP_URL: \${{ inputs.app_url || ${JSON.stringify(appUrl)} }}
+          TARGET_APP_URL: \${{ inputs.app_url || '${appUrl.replace(/'/g, "''")}' }}
         run: |
           gradle :app:assembleDebug -PMINEHOST_APP_URL="$TARGET_APP_URL" --no-daemon
           mkdir -p ../dist-apk

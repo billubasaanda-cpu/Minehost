@@ -123,11 +123,29 @@ function normalizeConfig(raw: Partial<MineHostServerConfig> | null | undefined):
   };
 }
 
+const CONFIG_MIGRATION_V2_KEY = 'minehost_config_migrated_v2_warden_pinggy';
+
 function loadStoredConfig(): MineHostServerConfig | null {
   try {
     const raw = window.localStorage.getItem(CONFIG_STORAGE_KEY);
     if (raw) {
-      return normalizeConfig(JSON.parse(raw) as Partial<MineHostServerConfig>);
+      const normalized = normalizeConfig(JSON.parse(raw) as Partial<MineHostServerConfig>);
+      if (!window.localStorage.getItem(CONFIG_MIGRATION_V2_KEY)) {
+        const cleanedPlugins = normalized.enabledPlugins.filter((id) => id !== 'libre-login');
+        const migratedMode: MineHostServerConfig['networkingMode'] =
+          normalized.networkingMode === 'playit' || normalized.networkingMode === 'tailscale'
+            ? 'pinggy'
+            : normalized.networkingMode;
+        const migrated: MineHostServerConfig = {
+          ...normalized,
+          networkingMode: migratedMode,
+          enabledPlugins: cleanedPlugins,
+        };
+        window.localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(migrated));
+        window.localStorage.setItem(CONFIG_MIGRATION_V2_KEY, '1');
+        return migrated;
+      }
+      return normalized;
     }
     const legacy = window.localStorage.getItem(LEGACY_CONFIG_STORAGE_KEY);
     if (legacy) {

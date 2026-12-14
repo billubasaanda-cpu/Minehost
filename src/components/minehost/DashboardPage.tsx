@@ -629,10 +629,10 @@ export function DashboardPage({
                 ) : (
                   <p className="font-mono text-sm text-slate-100 break-all">
                     {config.networkingMode === 'pinggy'
-                      ? `Start server — Pinggy auto-opens Bedrock UDP ${config.bedrockPort} (No VPN, No Card, No Secrets needed)`
+                      ? 'Start server — Warden (*.wdn.gg : 443) + Pinggy WebRTC UDP auto-appear here (No VPN, No Card, No Secrets)'
                       : config.networkingMode === 'tailscale'
                       ? `Start server with TAILSCALE_AUTHKEY secret — direct IP & port ${config.bedrockPort} auto-appear here`
-                      : `UDP ${config.bedrockPort} requires Pinggy (Zero-Setup), Tailscale (TAILSCALE_AUTHKEY), or playit.gg (PLAYIT_SECRET_KEY)`}
+                      : `UDP ${config.bedrockPort} requires Warden + Pinggy (Zero-Setup), Tailscale (TAILSCALE_AUTHKEY), or playit.gg (PLAYIT_SECRET_KEY)`}
                   </p>
                 )}
               </div>
@@ -644,8 +644,9 @@ export function DashboardPage({
             <div>
               <strong className="text-amber-100">Networking &amp; 6-Hour Limit Disclosure:</strong> GitHub-hosted Ubuntu
               runners do not expose public inbound TCP 25565 or UDP 19132 ports, and terminate jobs at a hard 6-hour
-              ceiling. Default <strong className="text-amber-100">Pinggy</strong> mode works automatically with{' '}
-              <strong className="text-amber-100">no VPN, no credit card, and no secrets</strong> (auto-renews free tunnels every 60m and updates the live IP &amp; Port here and in your Friends APK).
+              ceiling. Default <strong className="text-amber-100">Warden NXS + Pinggy WebRTC</strong> mode works automatically with{' '}
+              <strong className="text-amber-100">no VPN, no credit card, and no secrets</strong> — Bedrock joins on{' '}
+              <code className="font-mono text-amber-100">*.wdn.gg</code> port <code className="font-mono text-amber-100">443</code> once PaperMC boots (~60s).
             </div>
           </div>
 

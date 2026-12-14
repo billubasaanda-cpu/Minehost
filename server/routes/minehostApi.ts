@@ -551,17 +551,28 @@ export function registerMineHostRoutes(app: express.Express, github = new GitHub
           'chore(minehost): update Android APK project & build workflow',
         );
 
-        // Give GitHub ~1.5s to register a newly committed workflow file before dispatch
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-
-        await github.dispatchNamedWorkflow(
-          req.ghSession!.accessToken,
-          owner,
-          repo,
-          APK_WORKFLOW_FILENAME,
-          branch,
-          { app_url: appUrl },
-        );
+        // Give GitHub a moment to register a newly committed workflow file before dispatch
+        let dispatchErr: unknown = null;
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 1500 : 2500));
+          try {
+            await github.dispatchNamedWorkflow(
+              req.ghSession!.accessToken,
+              owner,
+              repo,
+              APK_WORKFLOW_FILENAME,
+              branch,
+              { app_url: appUrl },
+            );
+            dispatchErr = null;
+            break;
+          } catch (err) {
+            dispatchErr = err;
+          }
+        }
+        if (dispatchErr) {
+          throw dispatchErr;
+        }
 
         res.json({
           ok: true,

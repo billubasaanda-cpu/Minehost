@@ -98,7 +98,7 @@ test('generated server.properties, Geyser config.yml, and GitHub Actions YAML ar
   assert.match(yaml, /download\.geysermc\.org\/v2\/projects\/geyser/);
   assert.match(yaml, /download\.geysermc\.org\/v2\/projects\/floodgate/);
   assert.match(yaml, /docker logs minehost-playit/);
-  assert.match(yaml, /GEYSER_BEDROCK_TRANSPORT="raknet"/);
+  assert.match(yaml, /GEYSER_BEDROCK_TRANSPORT="both"/);
   assert.match(yaml, /GEYSER_BEDROCK_SIGNALING_STUN_DISCOVERY="false"/);
   assert.match(yaml, /GEYSER_ADVANCED_BEDROCK_COMPRESSION_LEVEL="1"/);
   assert.match(yaml, /G1NewSizePercent=30/);
@@ -135,10 +135,14 @@ test('generated server.properties, Geyser config.yml, and GitHub Actions YAML ar
   assert.match(pinggyYaml, /udp@free\.pinggy\.io/);
   assert.match(pinggyYaml, /tcp@free\.pinggy\.io/);
   assert.match(pinggyYaml, /publish_pinggy_live/);
-  assert.match(pinggyYaml, /GEYSER_BEDROCK_TRANSPORT="raknet"/);
-  assert.match(pinggyYaml, /GEYSER_BEDROCK_SIGNALING_STUN_DISCOVERY="false"/);
+  assert.match(pinggyYaml, /GEYSER_BEDROCK_TRANSPORT="nethernet"/);
+  assert.match(pinggyYaml, /GEYSER_BEDROCK_SIGNALING_MODE="nxs"/);
+  assert.match(pinggyYaml, /GEYSER_ADVANCED_NXS_ASSISTED_JOINS="true"/);
+  assert.match(pinggyYaml, /-DgeyserAdvertiseAddresses=/);
+  assert.match(pinggyYaml, /Players can join at /);
   assert.match(pinggyYaml, /pinggy" daemon stop/);
   assert.match(pinggyYaml, /minehost-live\.json/);
+  assert.doesNotMatch(pinggyYaml, /GEYSER_BEDROCK_TRANSPORT="raknet"/);
 });
 
 test('computeSessionTiming accurately calculates remaining runtime against session and 6h limits', () => {
@@ -313,6 +317,7 @@ test('generateAndroidApkFiles produces valid Gradle project and GitHub Actions A
   const workflow = files.find((f) => f.path.endsWith(APK_WORKFLOW_FILENAME))?.content ?? '';
   assert.match(workflow, /gradle :app:assembleDebug/);
   assert.match(workflow, new RegExp(APK_ARTIFACT_NAME));
+  assert.match(workflow, /TARGET_APP_URL: \$\{\{ inputs\.app_url \|\| 'https:\/\/ais-pre-example\.run\.app' \}\}/);
 
   const mainJava = files.find((f) => f.path.endsWith('MainActivity.java'))?.content ?? '';
   assert.match(mainJava, /CustomTabsIntent/);
