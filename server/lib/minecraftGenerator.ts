@@ -1,0 +1,1077 @@
+export type DifficultyMode = 'peaceful' | 'easy' | 'normal' | 'hard';
+export type GameModeType = 'survival' | 'creative' | 'adventure' | 'spectator';
+export type NetworkingMode = 'none' | 'pinggy' | 'playit' | 'tailscale' | 'custom_tunnel';
+
+export interface CuratedPluginDefinition {
+  id: string;
+  name: string;
+  category: 'Crossplay' | 'Protocol' | 'Cracked' | 'Essentials' | 'Performance' | 'Permissions';
+  description: string;
+  requiredForCrossplay?: boolean;
+  sourceLabel: string;
+  /** Official download strategy used inside the GitHub Actions workflow */
+  downloadStrategy: 'geyser_api' | 'floodgate_api' | 'modrinth_slug';
+  projectSlug: string;
+  fileName: string;
+  defaultEnabled: boolean;
+}
+
+export interface MineHostServerConfig {
+  serverName: string;
+  mcVersion: string;
+  ramMb: number;
+  maxPlayers: number;
+  onlineMode: boolean; // false = Cracked Java support
+  difficulty: DifficultyMode;
+  gamemode: GameModeType;
+  pvp: boolean;
+  allowNether: boolean;
+  allowFlight: boolean;
+  enableCommandBlock: boolean;
+  hardcore: boolean;
+  whiteList: boolean;
+  spawnMonsters: boolean;
+  spawnAnimals: boolean;
+  spawnNpcs: boolean;
+  levelSeed: string;
+  spawnProtection: number;
+  viewDistance: number;
+  simulationDistance: number;
+  motd: string;
+  javaPort: number;
+  bedrockPort: number;
+  geyserEnabled: boolean;
+  floodgateEnabled: boolean;
+  networkingMode: NetworkingMode;
+  verifiedJavaAddress: string;
+  verifiedBedrockAddress: string;
+  maxSessionMinutes: number; // Strictly <= 345 to stay under GitHub Actions 360-minute (6h) hard limit
+  autoSaveWorldBackup: boolean;
+  enabledPlugins: string[];
+  customPluginUrls: string[];
+}
+
+export interface GeneratedRepoFile {
+  path: string;
+  content: string;
+  description: string;
+}
+
+export const SUPPORTED_MC_VERSIONS = [
+  '1.21.11',
+  '1.21.4',
+  '1.21.3',
+  '1.21.1',
+  '1.20.6',
+  '1.20.4',
+  '1.20.1',
+  '1.19.4',
+] as const;
+
+export const GITHUB_ACTIONS_HARD_LIMIT_MINUTES = 360; // 6 hours
+export const SAFE_MAX_SESSION_MINUTES = 345; // 5h 45m — leaves 15m for PaperMC stop & world backup
+
+export const CURATED_PLUGINS: CuratedPluginDefinition[] = [
+  {
+    id: 'geyser',
+    name: 'GeyserMC (Spigot)',
+    category: 'Crossplay',
+    description: 'Allows Minecraft Bedrock players (Android, iOS, Windows, Consoles) to join your PaperMC Java server over UDP 19132.',
+    requiredForCrossplay: true,
+    sourceLabel: 'download.geysermc.org',
+    downloadStrategy: 'geyser_api',
+    projectSlug: 'geyser',
+    fileName: 'Geyser-Spigot.jar',
+    defaultEnabled: true,
+  },
+  {
+    id: 'floodgate',
+    name: 'Floodgate',
+    category: 'Crossplay',
+    description: 'Lets Bedrock Edition players connect to GeyserMC without owning a paid Minecraft Java account.',
+    requiredForCrossplay: true,
+    sourceLabel: 'download.geysermc.org',
+    downloadStrategy: 'floodgate_api',
+    projectSlug: 'floodgate',
+    fileName: 'floodgate-spigot.jar',
+    defaultEnabled: true,
+  },
+  {
+    id: 'viaversion',
+    name: 'ViaVersion',
+    category: 'Protocol',
+    description: 'Allows players running newer Minecraft Java clients (including TLauncher, Pojav, SKLauncher) to join.',
+    sourceLabel: 'Modrinth (Paper)',
+    downloadStrategy: 'modrinth_slug',
+    projectSlug: 'viaversion',
+    fileName: 'ViaVersion.jar',
+    defaultEnabled: true,
+  },
+  {
+    id: 'viabackwards',
+    name: 'ViaBackwards',
+    category: 'Protocol',
+    description: 'Allows players on older Minecraft client versions to connect seamlessly alongside ViaVersion.',
+    sourceLabel: 'Modrinth (Paper)',
+    downloadStrategy: 'modrinth_slug',
+    projectSlug: 'viabackwards',
+    fileName: 'ViaBackwards.jar',
+    defaultEnabled: true,
+  },
+  {
+    id: 'viarewind',
+    name: 'ViaRewind',
+    category: 'Protocol',
+    description: 'Adds legacy Minecraft 1.8 / 1.7 PvP client support alongside ViaVersion and ViaBackwards.',
+    sourceLabel: 'Modrinth (Paper)',
+    downloadStrategy: 'modrinth_slug',
+    projectSlug: 'viarewind',
+    fileName: 'ViaRewind.jar',
+    defaultEnabled: true,
+  },
+  {
+    id: 'skinsrestorer',
+    name: 'SkinsRestorer',
+    category: 'Cracked',
+    description: 'Restores custom & Mojang player skins on cracked (online-mode=false) Java servers with /skin.',
+    sourceLabel: 'Modrinth (Paper)',
+    downloadStrategy: 'modrinth_slug',
+    projectSlug: 'skinsrestorer',
+    fileName: 'SkinsRestorer.jar',
+    defaultEnabled: true,
+  },
+  {
+    id: 'libre-login',
+    name: 'LibreLogin',
+    category: 'Cracked',
+    description: 'Optional password auth (/register, /login). Requires ProtocolLib on standalone Paper — keep OFF for Bedrock/Tailscale servers to avoid "An error has occurred" kicks.',
+    sourceLabel: 'Modrinth (Paper)',
+    downloadStrategy: 'modrinth_slug',
+    projectSlug: 'libre-login',
+    fileName: 'LibreLogin.jar',
+    defaultEnabled: false,
+  },
+  {
+    id: 'essentialsx',
+    name: 'EssentialsX',
+    category: 'Essentials',
+    description: 'Core survival commands (/home, /tpa, /spawn, /warp, /back, /kit) for SMP servers.',
+    sourceLabel: 'Modrinth (Paper)',
+    downloadStrategy: 'modrinth_slug',
+    projectSlug: 'essentialsx',
+    fileName: 'EssentialsX.jar',
+    defaultEnabled: true,
+  },
+  {
+    id: 'luckperms',
+    name: 'LuckPerms',
+    category: 'Permissions',
+    description: 'Full-featured group, rank, and player permission manager for PaperMC servers.',
+    sourceLabel: 'Modrinth (Paper)',
+    downloadStrategy: 'modrinth_slug',
+    projectSlug: 'luckperms',
+    fileName: 'LuckPerms.jar',
+    defaultEnabled: true,
+  },
+  {
+    id: 'griefprevention',
+    name: 'GriefPrevention',
+    category: 'Essentials',
+    description: 'Golden shovel land-claiming system to protect player bases, chests, and builds from griefing.',
+    sourceLabel: 'Modrinth (Paper)',
+    downloadStrategy: 'modrinth_slug',
+    projectSlug: 'griefprevention',
+    fileName: 'GriefPrevention.jar',
+    defaultEnabled: true,
+  },
+  {
+    id: 'gsit',
+    name: 'GSit',
+    category: 'Essentials',
+    description: 'Lets players sit on stairs/slabs, lay down, crawl, and spin with simple commands.',
+    sourceLabel: 'Modrinth (Paper)',
+    downloadStrategy: 'modrinth_slug',
+    projectSlug: 'gsit',
+    fileName: 'GSit.jar',
+    defaultEnabled: true,
+  },
+  {
+    id: 'chunky',
+    name: 'Chunky',
+    category: 'Performance',
+    description: 'Pre-generates world chunks smoothly to eliminate exploration lag on multi-player SMP worlds.',
+    sourceLabel: 'Modrinth (Paper)',
+    downloadStrategy: 'modrinth_slug',
+    projectSlug: 'chunky',
+    fileName: 'Chunky.jar',
+    defaultEnabled: true,
+  },
+  {
+    id: 'worldedit',
+    name: 'WorldEdit',
+    category: 'Essentials',
+    description: 'In-game world editor (//wand, //set, //copy, //paste) for fast admin and creative building.',
+    sourceLabel: 'Modrinth (Paper)',
+    downloadStrategy: 'modrinth_slug',
+    projectSlug: 'worldedit',
+    fileName: 'WorldEdit.jar',
+    defaultEnabled: true,
+  },
+];
+
+const TRUSTED_PLUGIN_HOSTS = new Set([
+  'download.geysermc.org',
+  'cdn.modrinth.com',
+  'hangarcdn.papermc.io',
+  'github.com',
+  'objects.githubusercontent.com',
+  'ci.lucko.me',
+]);
+
+export function createDefaultServerConfig(): MineHostServerConfig {
+  return {
+    serverName: 'MineHost Survival SMP',
+    mcVersion: '1.21.4',
+    ramMb: 6144, // 6 GB RAM default (auto-capped safely to actual runner free memory)
+    maxPlayers: 10,
+    onlineMode: false, // Cracked Java support enabled by default
+    difficulty: 'normal',
+    gamemode: 'survival',
+    pvp: true,
+    allowNether: true,
+    allowFlight: true,
+    enableCommandBlock: true,
+    hardcore: false,
+    whiteList: false,
+    spawnMonsters: true,
+    spawnAnimals: true,
+    spawnNpcs: true,
+    levelSeed: '',
+    spawnProtection: 0,
+    viewDistance: 6,
+    simulationDistance: 5,
+    motd: 'MineHost GitHub — Smooth 6GB Java + Bedrock SMP',
+    javaPort: 25565,
+    bedrockPort: 19132,
+    geyserEnabled: true,
+    floodgateEnabled: true,
+    networkingMode: 'pinggy',
+    verifiedJavaAddress: '',
+    verifiedBedrockAddress: '',
+    maxSessionMinutes: 330, // 5h 30m default — comfortably under 6h GitHub Actions hard limit
+    autoSaveWorldBackup: true,
+    enabledPlugins: CURATED_PLUGINS.filter((p) => p.defaultEnabled).map((p) => p.id),
+    customPluginUrls: [],
+  };
+}
+
+function sanitizeSingleLine(value: unknown, fallback: string, maxLen: number): string {
+  const cleaned = String(value ?? '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/[^\x20-\x7E]/g, '')
+    .trim()
+    .slice(0, maxLen);
+  return cleaned || fallback;
+}
+
+function sanitizeHostOrAddress(value: unknown): string {
+  const raw = String(value ?? '').trim().slice(0, 128);
+  if (!raw) return '';
+  if (!/^[a-zA-Z0-9.\-:]+$/.test(raw)) {
+    throw new Error('Address may only contain letters, numbers, dots, hyphens, and an optional :port.');
+  }
+  return raw;
+}
+
+export function validateCustomPluginUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error(`Invalid plugin URL: "${trimmed}"`);
+  }
+  if (parsed.protocol !== 'https:') {
+    throw new Error('Custom plugin URLs must use HTTPS.');
+  }
+  if (!TRUSTED_PLUGIN_HOSTS.has(parsed.hostname.toLowerCase())) {
+    throw new Error(
+      `Host "${parsed.hostname}" is not in the trusted Minecraft plugin host allowlist (${Array.from(TRUSTED_PLUGIN_HOSTS).join(', ')}).`,
+    );
+  }
+  if (!parsed.pathname.toLowerCase().endsWith('.jar')) {
+    throw new Error('Custom plugin URL must point directly to a .jar file.');
+  }
+  return parsed.toString();
+}
+
+export function validateServerConfig(input: Partial<MineHostServerConfig>): MineHostServerConfig {
+  const base = createDefaultServerConfig();
+
+  const mcVersion = SUPPORTED_MC_VERSIONS.includes(input.mcVersion as (typeof SUPPORTED_MC_VERSIONS)[number])
+    ? (input.mcVersion as string)
+    : base.mcVersion;
+
+  const ramNum = Number(input.ramMb ?? base.ramMb);
+  const ramMb = Number.isFinite(ramNum) ? Math.min(12288, Math.max(2048, Math.round(ramNum / 512) * 512)) : base.ramMb;
+
+  const playersNum = Number(input.maxPlayers ?? base.maxPlayers);
+  const maxPlayers = Number.isFinite(playersNum) ? Math.min(50, Math.max(1, Math.round(playersNum))) : base.maxPlayers;
+
+  const viewNum = Number(input.viewDistance ?? base.viewDistance);
+  const viewDistance = Number.isFinite(viewNum) ? Math.min(12, Math.max(4, Math.round(viewNum))) : base.viewDistance;
+
+  const simNum = Number(input.simulationDistance ?? base.simulationDistance);
+  const simulationDistance = Number.isFinite(simNum)
+    ? Math.min(10, Math.max(4, Math.round(simNum)))
+    : base.simulationDistance;
+
+  const spawnNum = Number(input.spawnProtection ?? base.spawnProtection);
+  const spawnProtection = Number.isFinite(spawnNum) ? Math.min(32, Math.max(0, Math.round(spawnNum))) : 0;
+
+  const javaPortNum = Number(input.javaPort ?? base.javaPort);
+  const javaPort = Number.isFinite(javaPortNum) ? Math.min(65535, Math.max(1024, Math.round(javaPortNum))) : 25565;
+
+  const bedrockPortNum = Number(input.bedrockPort ?? base.bedrockPort);
+  const bedrockPort = Number.isFinite(bedrockPortNum)
+    ? Math.min(65535, Math.max(1024, Math.round(bedrockPortNum)))
+    : 19132;
+
+  const sessionNum = Number(input.maxSessionMinutes ?? base.maxSessionMinutes);
+  const maxSessionMinutes = Number.isFinite(sessionNum)
+    ? Math.min(SAFE_MAX_SESSION_MINUTES, Math.max(30, Math.round(sessionNum)))
+    : base.maxSessionMinutes;
+
+  const difficulty: DifficultyMode = ['peaceful', 'easy', 'normal', 'hard'].includes(String(input.difficulty))
+    ? (input.difficulty as DifficultyMode)
+    : base.difficulty;
+
+  const gamemode: GameModeType = ['survival', 'creative', 'adventure', 'spectator'].includes(String(input.gamemode))
+    ? (input.gamemode as GameModeType)
+    : base.gamemode;
+
+  const networkingMode: NetworkingMode = ['none', 'pinggy', 'playit', 'tailscale', 'custom_tunnel'].includes(
+    String(input.networkingMode),
+  )
+    ? (input.networkingMode as NetworkingMode)
+    : base.networkingMode;
+
+  const geyserEnabled = typeof input.geyserEnabled === 'boolean' ? input.geyserEnabled : base.geyserEnabled;
+  const floodgateEnabled = geyserEnabled
+    ? typeof input.floodgateEnabled === 'boolean'
+      ? input.floodgateEnabled
+      : base.floodgateEnabled
+    : false;
+
+  const knownPluginIds = new Set(CURATED_PLUGINS.map((p) => p.id));
+  const rawPlugins = Array.isArray(input.enabledPlugins) ? input.enabledPlugins : base.enabledPlugins;
+  const pluginSet = new Set(rawPlugins.filter((id) => typeof id === 'string' && knownPluginIds.has(id)));
+  if (geyserEnabled) pluginSet.add('geyser');
+  else pluginSet.delete('geyser');
+  if (floodgateEnabled) pluginSet.add('floodgate');
+  else pluginSet.delete('floodgate');
+
+  const rawCustomUrls = Array.isArray(input.customPluginUrls) ? input.customPluginUrls : [];
+  const customPluginUrls = rawCustomUrls
+    .slice(0, 10)
+    .map((u) => validateCustomPluginUrl(String(u)));
+
+  return {
+    serverName: sanitizeSingleLine(input.serverName, base.serverName, 48),
+    mcVersion,
+    ramMb,
+    maxPlayers,
+    onlineMode: typeof input.onlineMode === 'boolean' ? input.onlineMode : base.onlineMode,
+    difficulty,
+    gamemode,
+    pvp: typeof input.pvp === 'boolean' ? input.pvp : base.pvp,
+    allowNether: typeof input.allowNether === 'boolean' ? input.allowNether : base.allowNether,
+    allowFlight: typeof input.allowFlight === 'boolean' ? input.allowFlight : base.allowFlight,
+    enableCommandBlock:
+      typeof input.enableCommandBlock === 'boolean' ? input.enableCommandBlock : base.enableCommandBlock,
+    hardcore: typeof input.hardcore === 'boolean' ? input.hardcore : base.hardcore,
+    whiteList: typeof input.whiteList === 'boolean' ? input.whiteList : base.whiteList,
+    spawnMonsters: typeof input.spawnMonsters === 'boolean' ? input.spawnMonsters : base.spawnMonsters,
+    spawnAnimals: typeof input.spawnAnimals === 'boolean' ? input.spawnAnimals : base.spawnAnimals,
+    spawnNpcs: typeof input.spawnNpcs === 'boolean' ? input.spawnNpcs : base.spawnNpcs,
+    levelSeed: String(input.levelSeed ?? '').replace(/[\r\n\t]+/g, '').trim().slice(0, 64),
+    spawnProtection,
+    viewDistance,
+    simulationDistance,
+    motd: sanitizeSingleLine(input.motd, base.motd, 100),
+    javaPort,
+    bedrockPort,
+    geyserEnabled,
+    floodgateEnabled,
+    networkingMode,
+    verifiedJavaAddress: sanitizeHostOrAddress(input.verifiedJavaAddress),
+    verifiedBedrockAddress: sanitizeHostOrAddress(input.verifiedBedrockAddress),
+    maxSessionMinutes,
+    autoSaveWorldBackup:
+      typeof input.autoSaveWorldBackup === 'boolean' ? input.autoSaveWorldBackup : base.autoSaveWorldBackup,
+    enabledPlugins: Array.from(pluginSet),
+    customPluginUrls,
+  };
+}
+
+function escapePropertiesValue(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/\r|\n/g, ' ');
+}
+
+function yamlQuoted(value: string): string {
+  return JSON.stringify(value.replace(/[\r\n]+/g, ' '));
+}
+
+export function generateServerProperties(config: MineHostServerConfig): string {
+  return [
+    '# Generated by MineHost GitHub',
+    `# Server: ${config.serverName}`,
+    'accepts-transfers=false',
+    `allow-flight=${config.allowFlight}`,
+    `allow-nether=${config.allowNether}`,
+    'broadcast-console-to-ops=true',
+    'broadcast-rcon-to-ops=true',
+    `difficulty=${config.difficulty}`,
+    `enable-command-block=${config.enableCommandBlock}`,
+    'enable-jmx-monitoring=false',
+    'enable-query=false',
+    'enable-rcon=false',
+    'enable-status=true',
+    'enforce-secure-profile=false',
+    `enforce-whitelist=${config.whiteList}`,
+    'entity-broadcast-range-percentage=70',
+    'force-gamemode=false',
+    `gamemode=${config.gamemode}`,
+    'generate-structures=true',
+    `hardcore=${config.hardcore}`,
+    'level-name=world',
+    `level-seed=${escapePropertiesValue(config.levelSeed)}`,
+    'level-type=minecraft\\:normal',
+    `max-players=${config.maxPlayers}`,
+    `motd=${escapePropertiesValue(config.motd)}`,
+    'network-compression-threshold=512',
+    `online-mode=${config.onlineMode}`,
+    'pause-when-empty-seconds=0',
+    `pvp=${config.pvp}`,
+    'server-ip=',
+    `server-port=${config.javaPort}`,
+    `simulation-distance=${config.simulationDistance}`,
+    `spawn-animals=${config.spawnAnimals}`,
+    `spawn-monsters=${config.spawnMonsters}`,
+    `spawn-npcs=${config.spawnNpcs}`,
+    `spawn-protection=${config.spawnProtection}`,
+    'sync-chunk-writes=false',
+    `view-distance=${config.viewDistance}`,
+    `white-list=${config.whiteList}`,
+    '',
+  ].join('\n');
+}
+
+export function generateSpigotYml(): string {
+  return [
+    '# Generated by MineHost GitHub — Low-Latency 20-TPS Optimization',
+    'config-version: 12',
+    'world-settings:',
+    '  default:',
+    '    mob-spawn-range: 5',
+    '    entity-activation-range:',
+    '      animals: 20',
+    '      monsters: 24',
+    '      raiders: 32',
+    '      misc: 12',
+    '      water: 12',
+    '      villagers: 24',
+    '    merge-radius:',
+    '      item: 3.5',
+    '      exp: 4.0',
+    '    hopper-amount: 1',
+    '    ticks-per:',
+    '      hopper-transfer: 8',
+    '      hopper-check: 3',
+    '',
+  ].join('\n');
+}
+
+export function generateEulaTxt(): string {
+  return [
+    '# By changing the setting below to TRUE you are indicating your agreement to the Minecraft EULA',
+    '# (https://aka.ms/MinecraftEULA).',
+    'eula=true',
+    '',
+  ].join('\n');
+}
+
+export function generateGeyserConfigYml(config: MineHostServerConfig): string {
+  const authType = config.floodgateEnabled ? 'floodgate' : config.onlineMode ? 'online' : 'offline';
+  return [
+    '# Generated by MineHost GitHub for GeyserMC + Floodgate Crossplay',
+    '# NOTE: GitHub Actions runners do not expose public inbound UDP 19132 directly.',
+    '# Configure a UDP-capable tunnel (such as playit.gg) for Bedrock clients to connect.',
+    'bedrock:',
+    '  address: 0.0.0.0',
+    `  port: ${config.bedrockPort}`,
+    '  clone-remote-port: false',
+    `  motd1: ${yamlQuoted(config.serverName)}`,
+    `  motd2: ${yamlQuoted('Bedrock Crossplay via GeyserMC + Floodgate')}`,
+    `  server-name: ${yamlQuoted(config.serverName)}`,
+    '  compression-level: 6',
+    '  enable-proxy-protocol: false',
+    'remote:',
+    '  address: auto',
+    `  port: ${config.javaPort}`,
+    `  auth-type: ${authType}`,
+    '  allow-password-authentication: false',
+    '  use-proxy-protocol: false',
+    '  forward-hostname: false',
+    'floodgate-key-file: key.pem',
+    'show-cooldown: title',
+    'show-coordinates: true',
+    ...(config.networkingMode === 'tailscale' ? ['mtu: 1200'] : []),
+    'config-version: 4',
+    '',
+  ].join('\n');
+}
+
+export function generateWorkflowYaml(config: MineHostServerConfig): string {
+  const enabledCurated = CURATED_PLUGINS.filter((p) => config.enabledPlugins.includes(p.id));
+  const pluginDownloadSteps: string[] = [];
+
+  for (const plugin of enabledCurated) {
+    if (plugin.downloadStrategy === 'geyser_api') {
+      pluginDownloadSteps.push(
+        `          echo "Downloading ${plugin.name}..."`,
+        `          curl -fsSL "https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/spigot" -o "server/plugins/${plugin.fileName}"`,
+      );
+    } else if (plugin.downloadStrategy === 'floodgate_api') {
+      pluginDownloadSteps.push(
+        `          echo "Downloading ${plugin.name}..."`,
+        `          curl -fsSL "https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/spigot" -o "server/plugins/${plugin.fileName}"`,
+      );
+    } else if (plugin.category === 'Protocol') {
+      pluginDownloadSteps.push(
+        `          echo "Downloading ${plugin.name} (latest protocol build) from Modrinth..."`,
+        `          PLUGIN_URL=$(curl -fsSL -H "User-Agent: MineHost-GitHub/1.0" "https://api.modrinth.com/v2/project/${plugin.projectSlug}/version?loaders=%5B%22paper%22,%22spigot%22,%22bukkit%22%5D" | jq -r '.[0].files[] | select(.primary == true or (.filename | endswith(".jar"))) | .url' | head -n 1)`,
+        `          if [ -n "$PLUGIN_URL" ] && [ "$PLUGIN_URL" != "null" ]; then curl -fsSL -H "User-Agent: MineHost-GitHub/1.0" "$PLUGIN_URL" -o "server/plugins/${plugin.fileName}"; else echo "Warning: Could not resolve Modrinth JAR for ${plugin.name}"; fi`,
+      );
+    } else {
+      pluginDownloadSteps.push(
+        `          echo "Downloading ${plugin.name} from Modrinth..."`,
+        `          PLUGIN_URL=$(curl -fsSL -H "User-Agent: MineHost-GitHub/1.0" "https://api.modrinth.com/v2/project/${plugin.projectSlug}/version?loaders=%5B%22paper%22,%22spigot%22,%22bukkit%22%5D&game_versions=%5B%22${config.mcVersion}%22%5D" | jq -r '.[0].files[] | select(.primary == true or (.filename | endswith(".jar"))) | .url' | head -n 1)`,
+        `          if [ -z "$PLUGIN_URL" ] || [ "$PLUGIN_URL" = "null" ]; then PLUGIN_URL=$(curl -fsSL -H "User-Agent: MineHost-GitHub/1.0" "https://api.modrinth.com/v2/project/${plugin.projectSlug}/version?loaders=%5B%22paper%22,%22spigot%22,%22bukkit%22%5D" | jq -r '.[0].files[] | select(.primary == true or (.filename | endswith(".jar"))) | .url' | head -n 1); fi`,
+        `          if [ -n "$PLUGIN_URL" ] && [ "$PLUGIN_URL" != "null" ]; then curl -fsSL -H "User-Agent: MineHost-GitHub/1.0" "$PLUGIN_URL" -o "server/plugins/${plugin.fileName}"; else echo "Warning: Could not resolve Modrinth JAR for ${plugin.name}"; fi`,
+      );
+    }
+  }
+
+  config.customPluginUrls.forEach((url, idx) => {
+    pluginDownloadSteps.push(
+      `          echo "Downloading custom plugin #${idx + 1}..."`,
+      `          curl -fsSL ${yamlQuoted(url)} -o "server/plugins/custom-plugin-${idx + 1}.jar"`,
+    );
+  });
+
+  const networkingStep =
+    config.networkingMode === 'pinggy'
+      ? `      - name: Install Pinggy CLI (Zero-VPN, Zero-Card TCP ${config.javaPort}${config.geyserEnabled ? ` + UDP ${config.bedrockPort}` : ''})
+        run: |
+          PINGGY_INSTALL_ONLY=1 sh -c "$(curl -fsSL https://pinggy.io/install.sh)"
+          echo "$HOME/.pinggy/bin" >> "$GITHUB_PATH"
+          "$HOME/.pinggy/bin/pinggy" --version
+          echo "Pinggy CLI installed (no account, no credit card, no VPN app needed)."
+`
+      : config.networkingMode === 'tailscale'
+      ? `      - name: Connect Tailscale Mesh (Direct Java TCP ${config.javaPort}${config.geyserEnabled ? ` + Bedrock UDP ${config.bedrockPort}` : ''})
+        env:
+          TAILSCALE_AUTHKEY: \${{ secrets.TAILSCALE_AUTHKEY }}
+        run: |
+          if [ -z "$TAILSCALE_AUTHKEY" ]; then
+            echo "::warning::TAILSCALE_AUTHKEY repository secret is not set."
+            echo "Create a free reusable Auth Key at https://login.tailscale.com/admin/settings/keys and add it as TAILSCALE_AUTHKEY in GitHub Repo -> Settings -> Secrets -> Actions."
+          else
+            CLEAN_TS_KEY=$(printf "%s" "$TAILSCALE_AUTHKEY" | tr -d "[:space:]")
+            curl -fsSL https://tailscale.com/install.sh | sh
+            sudo systemctl enable --now tailscaled >/dev/null 2>&1 || true
+            sleep 2
+            sudo tailscale up --authkey="$CLEAN_TS_KEY" --hostname="minehost-mc" --accept-routes=false
+            sudo ufw allow in on tailscale0 >/dev/null 2>&1 || true
+            TS_IP=$(tailscale ip -4 | head -n 1)
+            echo "TS_IP=\${TS_IP}" >> "$GITHUB_ENV"
+            echo "===================================================="
+            echo "TAILSCALE CONNECTED! Join directly with Tailscale app:"
+            echo "  Java Address:    \${TS_IP}:${config.javaPort}"
+            echo "  Bedrock Address: \${TS_IP}"
+            echo "  Bedrock Port:    ${config.bedrockPort} (NetherNet WebRTC UDP $(( ${config.bedrockPort} + 1 )))"
+            echo "===================================================="
+            jq -n --argjson runId "\${{ github.run_id }}" --arg provider "tailscale" --arg javaAddress "\${TS_IP}:${config.javaPort}" --arg bedrockHost "\${TS_IP}" --argjson bedrockPort ${config.bedrockPort} --arg bedrockAddress "\${TS_IP}:${config.bedrockPort}" --arg updatedAt "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" '{runId:$runId,provider:$provider,javaAddress:$javaAddress,bedrockHost:$bedrockHost,bedrockPort:$bedrockPort,bedrockAddress:$bedrockAddress,updatedAt:$updatedAt}' > minehost-live.json
+            git config user.name "minehost-bot"
+            git config user.email "minehost-bot@users.noreply.github.com"
+            git add minehost-live.json
+            git commit -m "chore(minehost): publish live Tailscale endpoint [skip ci]" || true
+            git pull --rebase --autostash origin "\${GITHUB_REF_NAME}" || true
+            git push origin HEAD:"\${GITHUB_REF_NAME}" || true
+          fi`
+      : config.networkingMode === 'playit'
+      ? `      - name: Pull playit.gg Tunnel Agent (TCP ${config.javaPort}${config.geyserEnabled ? ` + UDP ${config.bedrockPort}` : ''})
+        env:
+          PLAYIT_SECRET_KEY: \${{ secrets.PLAYIT_SECRET_KEY }}
+        run: |
+          if [ -z "$PLAYIT_SECRET_KEY" ]; then
+            echo "::warning::PLAYIT_SECRET_KEY repository secret is not set."
+            echo "GitHub Actions runners do NOT expose public inbound TCP/UDP ports."
+            echo "Add PLAYIT_SECRET_KEY in GitHub Repo -> Settings -> Secrets and variables -> Actions to enable public playit.gg access."
+          else
+            docker pull ghcr.io/playit-cloud/playit-agent:2.1
+            echo "playit.gg agent 2.1 image ready (will run alongside PaperMC in the session step)."
+          fi`
+      : `      - name: Networking Notice
+        run: |
+          echo "Networking mode: ${config.networkingMode}"
+          echo "Note: Standard GitHub-hosted Ubuntu runners do not expose public inbound TCP ${config.javaPort} or UDP ${config.bedrockPort} ports."
+          echo "Use Pinggy (Zero-Setup, Zero-VPN), Tailscale, or playit.gg if external players need to connect."`;
+
+  const worldRestoreStep = config.autoSaveWorldBackup
+    ? `      - name: Restore Latest World Backup Artifact (if present)
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: minehost-world-backup
+          path: server/world-restore
+
+      - name: Unpack World Backup
+        run: |
+          if [ -f "server/world-restore/world-backup.tar.gz" ]; then
+            echo "Restoring previous world archive..."
+            tar -xzf server/world-restore/world-backup.tar.gz -C server/
+            rm -rf server/world-restore
+          fi`
+    : '';
+
+  const worldBackupStep = config.autoSaveWorldBackup
+    ? `      - name: Archive World Backup
+        if: always()
+        run: |
+          cd server
+          TARGETS=""
+          for dir in world world_nether world_the_end; do
+            if [ -d "$dir" ]; then TARGETS="$TARGETS $dir"; fi
+          done
+          if [ -n "$TARGETS" ]; then
+            tar -czf ../world-backup.tar.gz $TARGETS
+            echo "Created world-backup.tar.gz ($(du -h ../world-backup.tar.gz | cut -f1))"
+          else
+            echo "No world directory generated in this run."
+          fi
+
+      - name: Upload World Backup Artifact
+        if: always() && hashFiles('world-backup.tar.gz') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: minehost-world-backup
+          path: world-backup.tar.gz
+          retention-days: 30`
+    : '';
+
+  return [
+    `name: MineHost GitHub — ${config.serverName}`,
+    '',
+    '# Generated by MineHost GitHub',
+    '# IMPORTANT: GitHub Actions jobs have a hard 6-hour (360 min) limit and are NOT permanent hosting.',
+    '# This workflow enforces a graceful shutdown before the 6-hour limit and saves world backups as artifacts.',
+    '',
+    'on:',
+    '  workflow_dispatch:',
+    '    inputs:',
+    '      mc_version:',
+    '        description: "PaperMC Minecraft version"',
+    '        required: false',
+    `        default: ${yamlQuoted(config.mcVersion)}`,
+    '      ram_mb:',
+    '        description: "JVM heap size in MB (2048-12288, auto-capped to runner RAM)"',
+    '        required: false',
+    `        default: ${yamlQuoted(String(config.ramMb))}`,
+    '      max_minutes:',
+    '        description: "Session runtime in minutes (max 345 to shut down safely before 6h limit)"',
+    '        required: false',
+    `        default: ${yamlQuoted(String(config.maxSessionMinutes))}`,
+    '',
+    'concurrency:',
+    '  group: minehost-minecraft-server',
+    '  cancel-in-progress: false',
+    '',
+    'permissions:',
+    '  contents: write',
+    '  actions: read',
+    '',
+    'jobs:',
+    '  run-minecraft-server:',
+    '    name: Run PaperMC Server (Max 6h Session)',
+    '    runs-on: ubuntu-latest',
+    '    timeout-minutes: 355',
+    '    steps:',
+    '      - name: Checkout Server Repository',
+    '        uses: actions/checkout@v4',
+    '',
+    '      - name: Set up Java 21 (Eclipse Temurin)',
+    '        uses: actions/setup-java@v4',
+    '        with:',
+    '          distribution: temurin',
+    '          java-version: "21"',
+    '',
+    worldRestoreStep,
+    '      - name: Download PaperMC Server JAR',
+    '        env:',
+    `          MC_VERSION: \${{ inputs.mc_version || '${config.mcVersion}' }}`,
+    '        run: |',
+    '          mkdir -p server/plugins',
+    '          BUILDS_JSON=$(curl -fsSL -H "User-Agent: MineHost-GitHub/1.0" "https://fill.papermc.io/v3/projects/paper/versions/${MC_VERSION}/builds")',
+    '          PAPER_URL=$(printf "%s" "$BUILDS_JSON" | jq -r \'([.[] | select(.channel == "STABLE")][0] // .[0]).downloads["server:default"].url\')',
+    '          PAPER_JAR=$(printf "%s" "$BUILDS_JSON" | jq -r \'([.[] | select(.channel == "STABLE")][0] // .[0]).downloads["server:default"].name\')',
+    '          if [ -z "$PAPER_URL" ] || [ "$PAPER_URL" = "null" ]; then',
+    '            echo "Failed to resolve latest PaperMC build for ${MC_VERSION} from Fill v3 API"',
+    '            exit 1',
+    '          fi',
+    '          echo "Downloading ${PAPER_JAR} from ${PAPER_URL}..."',
+    '          curl -fsSL -H "User-Agent: MineHost-GitHub/1.0" "$PAPER_URL" -o server/paper.jar',
+    '',
+    '      - name: Install Configured Plugins (GeyserMC / Floodgate / Paper)',
+    '        run: |',
+    '          mkdir -p server/plugins',
+    ...(pluginDownloadSteps.length > 0
+      ? pluginDownloadSteps
+      : ['          echo "No external plugins configured for this session."']),
+    '',
+    networkingStep,
+    '',
+    '      - name: Run PaperMC Server Session',
+    '        env:',
+    `          RAM_MB: \${{ inputs.ram_mb || '${config.ramMb}' }}`,
+    `          MAX_MINUTES: \${{ inputs.max_minutes || '${config.maxSessionMinutes}' }}`,
+    ...(config.networkingMode === 'playit'
+      ? ['          PLAYIT_SECRET_KEY: ${{ secrets.PLAYIT_SECRET_KEY }}']
+      : config.networkingMode === 'pinggy'
+      ? ['          PINGGY_TOKEN: ${{ secrets.PINGGY_TOKEN }}']
+      : []),
+    '        run: |',
+    '          cd server',
+    '          PLAYIT_STARTED="false"',
+    '          PINGGY_STARTED="false"',
+    ...(config.networkingMode === 'pinggy'
+      ? [
+          '          PINGGY_BIN="$HOME/.pinggy/bin/pinggy"',
+          '          rm -f /tmp/minehost_stop /tmp/pinggy_udp.log /tmp/pinggy_tcp.log',
+          '          CLEAN_PINGGY_TOKEN=$(printf "%s" "${PINGGY_TOKEN:-}" | tr -d "[:space:]")',
+          '          if [ -n "$CLEAN_PINGGY_TOKEN" ]; then',
+          '            PINGGY_UDP_TARGET="${CLEAN_PINGGY_TOKEN}+udp@a.pinggy.io"',
+          '            PINGGY_TCP_TARGET="${CLEAN_PINGGY_TOKEN}+tcp@a.pinggy.io"',
+          '          else',
+          '            PINGGY_UDP_TARGET="udp@free.pinggy.io"',
+          '            PINGGY_TCP_TARGET="tcp@free.pinggy.io"',
+          '          fi',
+          '          PINGGY_STARTED="true"',
+          '          (',
+          '            while [ ! -f /tmp/minehost_stop ]; do',
+          '              rm -f /tmp/pinggy_tcp.log',
+          `              "$PINGGY_BIN" -p 443 -R0:localhost:${config.javaPort} "$PINGGY_TCP_TARGET" --noTui --no-autoreconnect > /tmp/pinggy_tcp.log 2>&1 || true`,
+          '              if [ -f /tmp/minehost_stop ]; then break; fi',
+          '              sleep 3',
+          '            done',
+          '          ) &',
+          '          PINGGY_TCP_PID=$!',
+          ...(config.geyserEnabled
+            ? [
+                '          sleep 2',
+                '          (',
+                '            while [ ! -f /tmp/minehost_stop ]; do',
+                '              rm -f /tmp/pinggy_udp.log',
+                `              "$PINGGY_BIN" -p 443 -R0:localhost:${config.bedrockPort} "$PINGGY_UDP_TARGET" --noTui --no-autoreconnect > /tmp/pinggy_udp.log 2>&1 || true`,
+                '              if [ -f /tmp/minehost_stop ]; then break; fi',
+                '              sleep 3',
+                '            done',
+                '          ) &',
+                '          PINGGY_UDP_PID=$!',
+              ]
+            : ['          PINGGY_UDP_PID=""']),
+          '          publish_pinggy_live() {',
+          '            local U_RAW T_RAW BEDROCK_ADDR JAVA_ADDR BEDROCK_HOST BEDROCK_PORT',
+          '            U_RAW=$(grep -oE "udp://[a-zA-Z0-9.-]+:[0-9]{2,5}" /tmp/pinggy_udp.log 2>/dev/null | tail -n 1 || true)',
+          '            T_RAW=$(grep -oE "tcp://[a-zA-Z0-9.-]+:[0-9]{2,5}" /tmp/pinggy_tcp.log 2>/dev/null | tail -n 1 || true)',
+          '            BEDROCK_ADDR="${U_RAW#udp://}"',
+          '            JAVA_ADDR="${T_RAW#tcp://}"',
+          '            if [ -z "$BEDROCK_ADDR" ] && [ -z "$JAVA_ADDR" ]; then return 1; fi',
+          '            local SIG="${BEDROCK_ADDR}|${JAVA_ADDR}"',
+          '            if [ "$SIG" = "${LAST_PINGGY_SIG:-}" ]; then return 0; fi',
+          '            LAST_PINGGY_SIG="$SIG"',
+          '            BEDROCK_HOST="${BEDROCK_ADDR%:*}"',
+          '            BEDROCK_PORT="${BEDROCK_ADDR##*:}"',
+          `            if ! printf "%s" "$BEDROCK_PORT" | grep -qE "^[0-9]+$"; then BEDROCK_PORT="${config.bedrockPort}"; fi`,
+          '            echo "===================================================="',
+          '            echo "PINGGY ZERO-VPN LIVE! Share directly (NO VPN needed):"',
+          '            echo "  Java Address:    ${JAVA_ADDR}"',
+          '            echo "  Bedrock Address: ${BEDROCK_HOST}"',
+          '            echo "  Bedrock Port:    ${BEDROCK_PORT}"',
+          '            echo "===================================================="',
+          '            jq -n --argjson runId "${{ github.run_id }}" --arg provider "pinggy" --arg javaAddress "$JAVA_ADDR" --arg bedrockHost "$BEDROCK_HOST" --argjson bedrockPort "$BEDROCK_PORT" --arg bedrockAddress "$BEDROCK_ADDR" --arg updatedAt "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" \'{runId:$runId,provider:$provider,javaAddress:$javaAddress,bedrockHost:$bedrockHost,bedrockPort:$bedrockPort,bedrockAddress:$bedrockAddress,updatedAt:$updatedAt}\' > ../minehost-live.json',
+          '            (cd .. && git config user.name "minehost-bot" && git config user.email "minehost-bot@users.noreply.github.com" && git add minehost-live.json && git commit -m "chore(minehost): publish live Pinggy endpoint [skip ci]" && git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin HEAD:"${GITHUB_REF_NAME}") >/dev/null 2>&1 || true',
+          '            return 0',
+          '          }',
+          '          for i in 1 2 3 4 5 6 7 8 9 10; do',
+          '            U_CHECK=$(grep -oE "udp://[a-zA-Z0-9.-]+:[0-9]{2,5}" /tmp/pinggy_udp.log 2>/dev/null | tail -n 1 || true)',
+          '            T_CHECK=$(grep -oE "tcp://[a-zA-Z0-9.-]+:[0-9]{2,5}" /tmp/pinggy_tcp.log 2>/dev/null | tail -n 1 || true)',
+          config.geyserEnabled
+            ? '            if [ -n "$U_CHECK" ] && [ -n "$T_CHECK" ]; then break; fi'
+            : '            if [ -n "$T_CHECK" ]; then break; fi',
+          '            sleep 2',
+          '          done',
+          '          publish_pinggy_live || echo "::warning::Pinggy tunnel still connecting — auto-publisher will update minehost-live.json once ready."',
+          '          (',
+          '            while [ ! -f /tmp/minehost_stop ]; do',
+          '              sleep 15',
+          '              if [ -f /tmp/minehost_stop ]; then break; fi',
+          '              publish_pinggy_live || true',
+          '            done',
+          '          ) &',
+          '          PINGGY_PUB_PID=$!',
+        ]
+      : config.networkingMode === 'playit'
+      ? [
+          '          if [ -n "${PLAYIT_SECRET_KEY:-}" ]; then',
+          '            CLEAN_PLAYIT_KEY=$(printf "%s" "$PLAYIT_SECRET_KEY" | grep -oE "[0-9a-fA-F]{64}" | head -n 1)',
+          '            if [ -z "$CLEAN_PLAYIT_KEY" ]; then',
+          '              CLEAN_PLAYIT_KEY=$(printf "%s" "$PLAYIT_SECRET_KEY" | tr -d "[:space:]" | sed "s/^SECRET_KEY=//")',
+          '            fi',
+          '            docker rm -f minehost-playit >/dev/null 2>&1 || true',
+          '            docker run -d --name minehost-playit --net=host -e SECRET_KEY="$CLEAN_PLAYIT_KEY" ghcr.io/playit-cloud/playit-agent:2.1 >/dev/null',
+          '            PLAYIT_STARTED="true"',
+          '            sleep 6',
+          '            if docker ps --filter "name=minehost-playit" --format "{{.Status}}" | grep -qi "Up"; then',
+          '              echo "playit.gg tunnel agent (v2.1) is running alongside PaperMC."',
+          '            else',
+          '              echo "::warning::playit.gg container exited early. Check PLAYIT_SECRET_KEY in repo secrets."',
+          '            fi',
+          '            echo "--- playit.gg agent status logs ---"',
+          '            PLAYIT_LOGS=$(docker logs minehost-playit 2>&1 | sed -E "s/[0-9a-fA-F]{64}/[REDACTED_KEY]/g")',
+          '            printf "%s\\n" "$PLAYIT_LOGS" | tail -n 30 || true',
+          '            echo "-----------------------------------"',
+          `            for i in 1 2 3 4 5 6 7 8; do
+              PLAYIT_LOGS=$(docker logs minehost-playit 2>&1 | sed -E "s/[0-9a-fA-F]{64}/[REDACTED_KEY]/g")
+              if printf "%s" "$PLAYIT_LOGS" | grep -qE "[a-zA-Z0-9.-]+\\.(ply\\.gg|joinmc\\.link|playit\\.gg):[0-9]{2,5}"; then break; fi
+              sleep 3
+            done
+            DETECTED_BEDROCK=$(printf "%s" "$PLAYIT_LOGS" | grep -iE "19132|bedrock|udp" | grep -oE "[a-zA-Z0-9.-]+\\.(ply\\.gg|joinmc\\.link|playit\\.gg):[0-9]{2,5}" | head -n 1 || true)
+            DETECTED_JAVA=$(printf "%s" "$PLAYIT_LOGS" | grep -iE "25565|java|tcp" | grep -oE "[a-zA-Z0-9.-]+\\.(ply\\.gg|joinmc\\.link|playit\\.gg):[0-9]{2,5}" | head -n 1 || true)
+            if [ -z "$DETECTED_BEDROCK" ]; then
+              DETECTED_BEDROCK=$(printf "%s" "$PLAYIT_LOGS" | grep -oE "[a-zA-Z0-9.-]+\\.(ply\\.gg|playit\\.gg):[0-9]{2,5}" | head -n 1 || true)
+            fi
+            if [ -z "$DETECTED_BEDROCK" ]; then DETECTED_BEDROCK=${yamlQuoted(config.verifiedBedrockAddress)}; fi
+            if [ -z "$DETECTED_JAVA" ]; then DETECTED_JAVA=${yamlQuoted(config.verifiedJavaAddress)}; fi
+            if [ -n "$DETECTED_BEDROCK" ] || [ -n "$DETECTED_JAVA" ]; then
+              BEDROCK_HOST="\${DETECTED_BEDROCK%:*}"
+              BEDROCK_PORT="\${DETECTED_BEDROCK##*:}"
+              if ! printf "%s" "$BEDROCK_PORT" | grep -qE "^[0-9]+$"; then BEDROCK_PORT="${config.bedrockPort}"; fi
+              jq -n --argjson runId "\${{ github.run_id }}" --arg provider "playit" --arg javaAddress "$DETECTED_JAVA" --arg bedrockHost "$BEDROCK_HOST" --argjson bedrockPort "$BEDROCK_PORT" --arg bedrockAddress "$DETECTED_BEDROCK" --arg updatedAt "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" '{runId:$runId,provider:$provider,javaAddress:$javaAddress,bedrockHost:$bedrockHost,bedrockPort:$bedrockPort,bedrockAddress:$bedrockAddress,updatedAt:$updatedAt}' > ../minehost-live.json
+              (cd .. && git config user.name "minehost-bot" && git config user.email "minehost-bot@users.noreply.github.com" && git add minehost-live.json && git commit -m "chore(minehost): publish live playit endpoint [skip ci]" && git pull --rebase --autostash origin "\${GITHUB_REF_NAME}" && git push origin HEAD:"\${GITHUB_REF_NAME}") || true
+            fi
+          else
+            echo "::warning::PLAYIT_SECRET_KEY is empty — players will not be able to connect via playit.gg."
+          fi`,
+        ]
+      : []),
+    '          SAFE_MIN="$MAX_MINUTES"',
+    '          if [ "$SAFE_MIN" -gt 345 ]; then SAFE_MIN=345; fi',
+    '          if [ "$SAFE_MIN" -lt 10 ]; then SAFE_MIN=10; fi',
+    '          TOTAL_MEM_MB=$(free -m | awk \'/^Mem:/{print $2}\')',
+    '          MAX_RUNNER_HEAP=$((TOTAL_MEM_MB - 2560))',
+    '          if [ "$MAX_RUNNER_HEAP" -lt 2048 ]; then MAX_RUNNER_HEAP=2048; fi',
+    '          SAFE_RAM="$RAM_MB"',
+    '          if [ "$SAFE_RAM" -gt 12288 ]; then SAFE_RAM=12288; fi',
+    '          if [ "$SAFE_RAM" -gt "$MAX_RUNNER_HEAP" ]; then SAFE_RAM="$MAX_RUNNER_HEAP"; fi',
+    '          if [ "$SAFE_RAM" -lt 2048 ]; then SAFE_RAM=2048; fi',
+          '          echo "Detected runner RAM: ${TOTAL_MEM_MB}M -> Allocating ${SAFE_RAM}M JVM heap (max ${SAFE_MIN} minutes, Java TCP ' +
+            `${config.javaPort}${config.geyserEnabled ? `, Bedrock UDP/TCP ${config.bedrockPort}` : ''})..."`,
+          '          EXTRA_JVM_OPTS=""',
+          ...(config.geyserEnabled
+            ? [
+                '          # Let GeyserMC 2.12+ generate its native latest schema config.yml cleanly, then apply low-latency EnvironmentOverrides',
+                '          rm -f plugins/Geyser-Spigot/config.yml',
+                `          export GEYSER_BEDROCK_ADDRESS="0.0.0.0"`,
+                `          export GEYSER_BEDROCK_PORT="${config.bedrockPort}"`,
+                `          export GEYSER_BEDROCK_CLONE_REMOTE_PORT="false"`,
+                `          export GEYSER_ADVANCED_BEDROCK_COMPRESSION_LEVEL="1"`,
+                `          export GEYSER_GAMEPLAY_FORWARD_PLAYER_PING="true"`,
+                `          export GEYSER_JAVA_AUTH_TYPE="${config.floodgateEnabled ? 'floodgate' : config.onlineMode ? 'online' : 'offline'}"`,
+                `          export GEYSER_MOTD_PRIMARY_MOTD=${yamlQuoted(config.serverName)}`,
+                `          export GEYSER_MOTD_SECONDARY_MOTD=${yamlQuoted('Bedrock Crossplay via MineHost')}`,
+                ...(config.networkingMode === 'tailscale'
+                  ? [
+                      `          export GEYSER_BEDROCK_TRANSPORT="both"`,
+                      `          export GEYSER_BEDROCK_WEBRTC_PORT="${config.bedrockPort + 1}"`,
+                      `          export GEYSER_BEDROCK_SIGNALING_MODE="builtin"`,
+                      '          if [ -n "${TS_IP:-}" ]; then',
+                      '            export GEYSER_BEDROCK_SIGNALING_STUN_DISCOVERY="false"',
+                      `            export GEYSER_BEDROCK_SIGNALING_ADVERTISE_ADDRESSES="\${TS_IP}:${config.bedrockPort + 1}"`,
+                      `            EXTRA_JVM_OPTS="-DgeyserAdvertiseAddresses=\${TS_IP}:${config.bedrockPort + 1}"`,
+                      `            echo "Configured Geyser 2.12+ NetherNet+RakNet for Tailscale: \${TS_IP}:${config.bedrockPort} (WebRTC UDP ${config.bedrockPort + 1}, compression=1, STUN off)"`,
+                      '          fi',
+                    ]
+                  : [
+                      // playit.gg / custom public UDP tunnels forward UDP 19132 directly (no WebRTC 19133 port) — use pure RakNet UDP + disable STUN discovery so ZERO VPN is needed on phones!
+                      `          export GEYSER_BEDROCK_TRANSPORT="raknet"`,
+                      `          export GEYSER_BEDROCK_SIGNALING_STUN_DISCOVERY="false"`,
+                      `          echo "Configured Geyser 2.12+ pure RakNet UDP (${config.bedrockPort}) for zero-VPN tunnel play (compression=1)"`,
+                    ]),
+              ]
+            : []),
+          '          mkfifo /tmp/mc_in || true',
+          '          exec 3<>/tmp/mc_in',
+          '          java -Xms"${SAFE_RAM}M" -Xmx"${SAFE_RAM}M" \\',
+          '            -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 \\',
+          '            -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch \\',
+          '            -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M \\',
+          '            -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 \\',
+          '            -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 \\',
+          '            -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 \\',
+          '            -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 \\',
+          '            $EXTRA_JVM_OPTS \\',
+          '            -jar paper.jar --nogui <&3 &',
+          '          MC_PID=$!',
+          '          (',
+          '            for WAIT_S in 35 60; do',
+          '              sleep "$WAIT_S"',
+          '              if ! kill -0 "$MC_PID" 2>/dev/null; then break; fi',
+          '              if [ -f "logs/latest.log" ] && [ -f "../minehost-live.json" ]; then',
+          '                TAIL_JSON=$(tail -n 35 logs/latest.log | sed -E "s/[0-9a-fA-F]{64}/[REDACTED]/g" | jq -R . | jq -s .)',
+          '                PORTS_LINE=$(ss -tuln 2>/dev/null | grep -E ":(25565|19132|19133) " | awk \'{print $1" "$5}\' | tr "\\n" " " || true)',
+          '                jq --argjson tail "$TAIL_JSON" --arg ports "$PORTS_LINE" --arg ts "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" \'. + {consoleTail: $tail, listeningPorts: $ports, updatedAt: $ts}\' ../minehost-live.json > ../minehost-live.tmp && mv ../minehost-live.tmp ../minehost-live.json',
+          '                (cd .. && git config user.name "minehost-bot" && git config user.email "minehost-bot@users.noreply.github.com" && git add minehost-live.json && git commit -m "chore(minehost): update live console snapshot [skip ci]" && git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin HEAD:"${GITHUB_REF_NAME}") >/dev/null 2>&1 || true',
+          '              fi',
+          '            done',
+          '          ) &',
+          '          LOG_PID=$!',
+          '          (',
+          '            sleep "$((SAFE_MIN * 60))"',
+          '            echo "say [MineHost] Session limit reached. Saving world and shutting down..." >&3',
+          '            sleep 5',
+          '            echo "save-all" >&3',
+          '            sleep 5',
+          '            echo "stop" >&3',
+          '          ) &',
+          '          TIMER_PID=$!',
+          '          wait "$MC_PID" || true',
+          '          kill "$TIMER_PID" "$LOG_PID" 2>/dev/null || true',
+          '          if [ "$PINGGY_STARTED" = "true" ]; then',
+          '            touch /tmp/minehost_stop',
+          '            kill "${PINGGY_PUB_PID:-}" "${PINGGY_TCP_PID:-}" "${PINGGY_UDP_PID:-}" 2>/dev/null || true',
+          '            "$HOME/.pinggy/bin/pinggy" daemon stop >/dev/null 2>&1 || true',
+          '          fi',
+          '          if [ "$PLAYIT_STARTED" = "true" ]; then docker rm -f minehost-playit >/dev/null 2>&1 || true; fi',
+          ...(config.networkingMode === 'tailscale'
+            ? ['          sudo tailscale logout >/dev/null 2>&1 || true']
+            : []),
+          '          rm -f /tmp/mc_in /tmp/minehost_stop',
+    '',
+    worldBackupStep,
+    '',
+  ]
+    .filter((line, idx, arr) => !(line === '' && arr[idx - 1] === ''))
+    .join('\n');
+}
+
+export function generateRepoReadme(config: MineHostServerConfig): string {
+  return [
+    `# ${config.serverName}`,
+    '',
+    'Automated Minecraft Java (PaperMC) server repository generated and managed by **MineHost GitHub**.',
+    '',
+    '## Server Specifications',
+    `- **Software**: PaperMC ${config.mcVersion}`,
+    `- **Memory Target**: ${config.ramMb} MB (within Ubuntu GitHub-hosted runner limits)`,
+    `- **Max Players**: ${config.maxPlayers}`,
+    `- **Authentication Mode**: ${config.onlineMode ? 'Online Mode (Mojang/Microsoft accounts)' : 'Cracked Java Enabled (`online-mode=false`)'}`,
+    `- **Bedrock Crossplay**: ${config.geyserEnabled ? `GeyserMC (UDP ${config.bedrockPort})${config.floodgateEnabled ? ' + Floodgate' : ''}` : 'Disabled'}`,
+    `- **Max Session Runtime**: ${config.maxSessionMinutes} minutes (strictly under GitHub Actions' 6-hour hard job cap)`,
+    '',
+    '## Important Limits & Networking',
+    '- **Not Permanent Hosting**: GitHub Actions runners terminate after a maximum of 6 hours per job. Restart a new session from MineHost GitHub when needed.',
+    `- **Public Networking**: GitHub Actions runners do **not** expose public inbound TCP ${config.javaPort} or UDP ${config.bedrockPort} ports directly. MineHost defaults to **Pinggy (Zero-Setup, Zero-VPN, Zero-Card)** which auto-opens public UDP + TCP tunnels with no account or secrets needed (optional alternatives: Tailscale or playit.gg).`,
+    '',
+  ].join('\n');
+}
+
+export function generateAllServerFiles(configInput: Partial<MineHostServerConfig>): GeneratedRepoFile[] {
+  const config = validateServerConfig(configInput);
+  const files: GeneratedRepoFile[] = [
+    {
+      path: '.github/workflows/minehost-server.yml',
+      content: generateWorkflowYaml(config),
+      description: 'GitHub Actions Ubuntu workflow (workflow_dispatch, <6h timeout, PaperMC + plugins + world backup)',
+    },
+    {
+      path: 'server/server.properties',
+      content: generateServerProperties(config),
+      description: 'Minecraft PaperMC low-latency server.properties configuration',
+    },
+    {
+      path: 'server/spigot.yml',
+      content: generateSpigotYml(),
+      description: 'PaperMC/Spigot entity & item-merge anti-lag tuning (20 TPS)',
+    },
+    {
+      path: 'server/eula.txt',
+      content: generateEulaTxt(),
+      description: 'Minecraft Server EULA agreement',
+    },
+    {
+      path: 'minehost.config.json',
+      content: JSON.stringify(config, null, 2) + '\n',
+      description: 'Persisted MineHost GitHub dashboard configuration',
+    },
+    {
+      path: 'README.md',
+      content: generateRepoReadme(config),
+      description: 'Repository overview, networking requirements, and 6-hour session guide',
+    },
+  ];
+
+  if (config.geyserEnabled) {
+    files.push({
+      path: 'server/plugins/Geyser-Spigot/config.yml',
+      content: generateGeyserConfigYml(config),
+      description: 'GeyserMC Bedrock crossplay configuration (UDP 19132 + Floodgate)',
+    });
+  }
+
+  return files;
+}
+
+export interface SessionTiming {
+  elapsedSeconds: number;
+  remainingSeconds: number;
+  hardLimitRemainingSeconds: number;
+  percentUsed: number;
+  isNearLimit: boolean;
+}
+
+export function computeSessionTiming(
+  startedAtIso: string | null | undefined,
+  maxSessionMinutes: number,
+  nowMs = Date.now(),
+): SessionTiming | null {
+  if (!startedAtIso) return null;
+  const startedMs = Date.parse(startedAtIso);
+  if (Number.isNaN(startedMs)) return null;
+
+  const safeTargetSeconds = Math.min(SAFE_MAX_SESSION_MINUTES, Math.max(30, maxSessionMinutes)) * 60;
+  const hardLimitSeconds = GITHUB_ACTIONS_HARD_LIMIT_MINUTES * 60;
+  const elapsedSeconds = Math.max(0, Math.floor((nowMs - startedMs) / 1000));
+  const remainingSeconds = Math.max(0, safeTargetSeconds - elapsedSeconds);
+  const hardLimitRemainingSeconds = Math.max(0, hardLimitSeconds - elapsedSeconds);
+  const percentUsed = Math.min(100, Math.round((elapsedSeconds / safeTargetSeconds) * 100));
+
+  return {
+    elapsedSeconds,
+    remainingSeconds,
+    hardLimitRemainingSeconds,
+    percentUsed,
+    isNearLimit: remainingSeconds <= 15 * 60,
+  };
+}
